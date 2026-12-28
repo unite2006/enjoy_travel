@@ -66,8 +66,8 @@ def _find_prefecture(value: Any, prefectures: List[Dict[str, Any]]) -> Optional[
     """出発地を "13" / 13 / "東京都" / "東京" のどれでも受け付ける．"""
     if value is None or value == "":
         return None
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        value = f"{int(value):02d}"
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
     text = str(value).strip()
     if text.isdigit():
         text = text.zfill(2)
@@ -86,16 +86,15 @@ def _find_prefecture(value: Any, prefectures: List[Dict[str, Any]]) -> Optional[
 # ---------------------------------------------------------------------------
 
 def _to_number(value: Any) -> Optional[float]:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        return float(value)
     if isinstance(value, str):
-        try:
-            return float(value.replace(",", "").strip())
-        except ValueError:
-            return None
-    return None
+        value = value.replace(",", "").strip()
+    elif isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        num = float(value)
+    except (ValueError, OverflowError):
+        return None
+    return num if math.isfinite(num) else None  # 無限大や NaN は未回答として扱う
 
 
 def _parse_purposes(value: Any) -> Dict[str, float]:
